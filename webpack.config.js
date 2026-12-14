@@ -5,16 +5,18 @@ const webpack = require('webpack')
 const MonacoWebpackPlugin = require('monaco-editor-webpack-plugin')
 const HtmlWebpackPlugin = require('html-webpack-plugin')
 const CopyFilePlugin = require('copy-webpack-plugin')
-const WriteFilePlugin = require('write-file-webpack-plugin')
-const HardSourceWebpackPlugin = require('hard-source-webpack-plugin')
 
 module.exports = {
   mode: process.env.NODE_ENV === 'production' ? 'development' : 'production',
   devtool: 'source-map',
   devServer: {
-    disableHostCheck: true,
-    contentBase: dist,
-    public: process.env.URL || ''
+    allowedHosts: 'all',
+    static: dist,
+    client: process.env.URL ? { webSocketURL: process.env.URL.replace(/^http/, 'ws') + '/ws' } : undefined,
+    // webpack-dev-server 5+ has no WriteFilePlugin support; write the build to docs/ like before
+    devMiddleware: {
+      writeToDisk: true
+    }
   },
   context: src,
   entry: {
@@ -32,12 +34,22 @@ module.exports = {
     filename: './[name].bundle.js',
     sourceMapFilename: './map/[id].[chunkhash].js.map',
     chunkFilename: './chunk/[id].[chunkhash].js',
+    assetModuleFilename: '[contenthash][ext]',
     path: dist,
-    publicPath:""
+    publicPath: "",
+    // docs/ only holds build output; remove chunks and maps left over from earlier builds
+    clean: true
   },
   resolve: {
     alias: {
       '@': path.resolve(src, '/js/')
+    },
+    fallback: {
+      // webpack 5 no longer polyfills Node core modules; the app uses EventEmitter in the browser
+      events: require.resolve('events/'),
+      // @nojaja/htmlparser extends Node's Stream
+      stream: require.resolve('stream-browserify'),
+      buffer: require.resolve('buffer/')
     }
   },
   module: {
@@ -46,13 +58,15 @@ module.exports = {
       use: ['style-loader', 'css-loader']
     }, {
       test: /\.(woff|woff2|eot|ttf|svg)$/,
-      use: ['file-loader']
+      type: 'asset/resource'
     }
   ]
   },
   plugins: [
-    new HardSourceWebpackPlugin(),
     new webpack.ProvidePlugin({
+      // Node globals that webpack 4 used to provide (used by stream-browserify)
+      Buffer: ['buffer', 'Buffer'],
+      process: 'process/browser',
       $: 'jquery',
       jQuery: 'jquery',
       'window.jQuery': 'jquery'
@@ -69,35 +83,28 @@ module.exports = {
       inject: true,
       chunks: ['dashboard'],
       template: './html/index.html',
-      filename: './index.html'
+      filename: './index.html',
+      // keep the bundle at the end of <body>, as in html-webpack-plugin 4
+      inject: 'body',
+      scriptLoading: 'blocking'
     }),
     new HtmlWebpackPlugin({
       inject: true,
       chunks: ['editor'],
       template: './html/editor.html',
-      filename: './editor.html'
+      filename: './editor.html',
+      // keep the bundle at the end of <body>, as in html-webpack-plugin 4
+      inject: 'body',
+      scriptLoading: 'blocking'
     }),
-    new CopyFilePlugin(
-        [
-            {
-                from: 'css/*.css',
-                to: dist
-            },
-            {
-                from: 'html/blank.html',
-                to: dist
-            },
-            {
-                from: 'serviceWorker/js/ws.js',
-                to: dist
-            },
-            {
-                from: 'sample/*/*.*',
-                to: dist
-            }
-        ],
-        { copyUnmodified: true }
-    ),
-    new WriteFilePlugin()
+    new CopyFilePlugin({
+      patterns: [
+        // copy as is: webpack 5 would otherwise minify these files
+        { from: 'css/*.css', to: dist, info: { minimized: true } },
+        { from: 'html/blank.html', to: dist, info: { minimized: true } },
+        { from: 'serviceWorker/js/ws.js', to: dist, info: { minimized: true } },
+        { from: 'sample/*/*.*', to: dist, info: { minimized: true } }
+      ]
+    })
   ]
 }

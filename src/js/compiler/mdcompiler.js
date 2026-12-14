@@ -1,4 +1,4 @@
-import marked from 'marked'
+import { marked } from 'marked'
 import FileData from '../model/FileData.js'
 
 export class MDCompiler {
