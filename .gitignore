@@ -3,3 +3,5 @@
 .settings/*
 old/*
 /node_modules
+/dist
+/docs

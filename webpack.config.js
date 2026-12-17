@@ -1,6 +1,6 @@
 const path = require('path')
 const src = __dirname + "/src"
-const dist = __dirname + "/docs"
+const dist = __dirname + "/dist"
 const webpack = require('webpack')
 const MonacoWebpackPlugin = require('monaco-editor-webpack-plugin')
 const HtmlWebpackPlugin = require('html-webpack-plugin')
@@ -13,7 +13,7 @@ module.exports = {
     allowedHosts: 'all',
     static: dist,
     client: process.env.URL ? { webSocketURL: process.env.URL.replace(/^http/, 'ws') + '/ws' } : undefined,
-    // webpack-dev-server 5+ has no WriteFilePlugin support; write the build to docs/ like before
+    // webpack-dev-server 5+ has no WriteFilePlugin support; write the build to dist/
     devMiddleware: {
       writeToDisk: true
     }
@@ -37,7 +37,7 @@ module.exports = {
     assetModuleFilename: '[contenthash][ext]',
     path: dist,
     publicPath: "",
-    // docs/ only holds build output; remove chunks and maps left over from earlier builds
+    // dist/ only holds build output; remove chunks and maps left over from earlier builds
     clean: true
   },
   resolve: {

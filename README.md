@@ -4,3 +4,7 @@
 
 SiteEditor is an offline playground for your web experiments. 
 Something like CodePen or JSFiddle, but much more faster and offline supported because it runs completely on your browser.
+
+## Deployment
+
+GitHub Pages へのビルド・デプロイ手順は [DEPLOYMENT.md](DEPLOYMENT.md) を参照してください。
